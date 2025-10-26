@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BestDeal Admin Panel</title>
+  <style>
+    body{font-family:sans-serif;background:#f9f9f9;color:#222;margin:0;padding:0;}
+    header{background:#e53935;color:#fff;padding:16px;font-size:20px;text-align:center;}
+    .container{max-width:1000px;margin:16px auto;padding:16px;background:#fff;border-radius:10px;}
+    input, select{padding:8px;margin:4px 0;width:100%;border-radius:6px;border:1px solid #ddd;}
+    button{padding:10px 16px;background:#e53935;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-top:8px;}
+    table{width:100%;border-collapse:collapse;margin-top:16px;}
+    th,td{border:1px solid #ddd;padding:8px;text-align:center;}
+    th{background:#f5f5f5;}
+    .btn-delete{background:#d32f2f;}
+  </style>
+</head>
+<body>
+  <header>BestDeal Admin Panel</header>
+  <div class="container">
+    <h2>Add / Edit Product</h2>
+    <label>Title:</label>
+    <input id="title" placeholder="Product title">
+    <label>Image URL:</label>
+    <input id="image" placeholder="Image URL">
+    <label>Price:</label>
+    <input id="price" placeholder="₹">
+    <label>Original Price (optional):</label>
+    <input id="originalPrice" placeholder="₹">
+    <label>Store:</label>
+    <select id="store">
+      <option value="amazon">Amazon</option>
+      <option value="flipkart">Flipkart</option>
+    </select>
+    <label>Affiliate URL:</label>
+    <input id="affiliateUrl" placeholder="https://">
+    <label>Badge:</label>
+    <input id="badge" placeholder="Hot, Deal, etc.">
+    <label>Category:</label>
+    <input id="category" placeholder="electronics, home, etc.">
+    <button id="addBtn">Add Product</button>
+
+    <h2>Products List</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>Title</th><th>Store</th><th>Price</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="productTable"></tbody>
+    </table>
+
+    <p>To save changes, copy the JSON below into <strong>products.json</strong>:</p>
+    <textarea id="jsonOutput" style="width:100%;height:150px;"></textarea>
+  </div>
+
+  <script>
+    let products = [];
+
+    function renderTable() {
+      const tbody = document.getElementById('productTable');
+      tbody.innerHTML='';
+      products.forEach((p,i)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`
+          <td>${i+1}</td>
+          <td>${p.title}</td>
+          <td>${p.store}</td>
+          <td>${p.price}</td>
+          <td>
+            <button onclick="editProduct(${i})">Edit</button>
+            <button class="btn-delete" onclick="deleteProduct(${i})">Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('jsonOutput').value=JSON.stringify(products, null, 2);
+    }
+
+    function addProduct() {
+      const p = {
+        title: document.getElementById('title').value,
+        image: document.getElementById('image').value,
+        price: document.getElementById('price').value,
+        originalPrice: document.getElementById('originalPrice').value,
+        store: document.getElementById('store').value,
+        affiliateUrl: document.getElementById('affiliateUrl').value,
+        badge: document.getElementById('badge').value,
+        category: document.getElementById('category').value
+      };
+      products.push(p);
+      renderTable();
+      document.querySelectorAll('#title,#image,#price,#originalPrice,#affiliateUrl,#badge,#category').forEach(x=>x.value='');
+    }
+
+    function editProduct(i) {
+      const p = products[i];
+      document.getElementById('title').value = p.title;
+      document.getElementById('image').value = p.image;
+      document.getElementById('price').value = p.price;
+      document.getElementById('originalPrice').value = p.originalPrice;
+      document.getElementById('store').value = p.store;
+      document.getElementById('affiliateUrl').value = p.affiliateUrl;
+      document.getElementById('badge').value = p.badge;
+      document.getElementById('category').value = p.category;
+      deleteProduct(i);
+    }
+
+    function deleteProduct(i) {
+      products.splice(i,1);
+      renderTable();
+    }
+
+    document.getElementById('addBtn').addEventListener('click', addProduct);
+
+    // Load from existing products.json (optional: paste JSON into textarea and parse)
+    try {
+      const initial = document.getElementById('jsonOutput').value;
+      if(initial) products = JSON.parse(initial);
+    } catch(e){}
+
+    renderTable();
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BestDeal - Top Deals</title>
+  <style>
+    :root{--accent:#e53935;--muted:#666}
+    *{box-sizing:border-box}
+    body{font-family:sans-serif;margin:0;background:#fafafa;color:#222}
+    header{background:var(--accent);color:#fff;padding:16px;text-align:center;font-size:20px}
+    .container{max-width:1000px;margin:16px auto;padding:16px}
+    .search-row{display:flex;gap:8px;margin-bottom:12px}
+    .search-row input{flex:1;padding:8px;border-radius:6px;border:1px solid #ddd}
+    .search-row button{padding:8px 12px;background:#222;color:#fff;border:none;border-radius:6px;cursor:pointer}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .filters button{padding:6px 10px;border-radius:999px;border:1px solid #ddd;background:#fff;cursor:pointer}
+    .filters button.active{border-color:var(--accent);color:var(--accent)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .card{background:#fff;border-radius:10px;padding:12px;border:1px solid #eee;display:flex;flex-direction:column}
+    .thumb{height:160px;display:flex;align-items:center;justify-content:center;background:#f5f5f5;border-radius:8px}
+    .thumb img{max-width:100%;max-height:100%;object-fit:contain}
+    .title{font-size:15px;margin:10px 0 6px;min-height:40px}
+    .price-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+    .price{font-weight:700}
+    .old{color:var(--muted);text-decoration:line-through;font-size:13px}
+    .actions{margin-top:auto;display:flex;gap:8px}
+    .btn{flex:1;padding:8px;text-align:center;text-decoration:none;display:inline-block;border-radius:8px}
+    .btn-buy{background:var(--accent);color:#fff}
+    .btn-detail{border:1px solid #ddd;background:#fff;color:#222}
+    footer{padding:16px;text-align:center;color:var(--muted);font-size:14px}
+    @media(max-width:480px){.thumb{height:130px}}
+  </style>
+</head>
+<body>
+  <header>BestDeal - Top Deals</header>
+  <div class="container">
+    <div class="search-row">
+      <input id="searchInput" placeholder="Search products...">
+      <button id="searchBtn">Search</button>
+    </div>
+    <div class="filters" id="filters">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="amazon">Amazon</button>
+      <button data-filter="flipkart">Flipkart</button>
+      <button data-filter="electronics">Electronics</button>
+      <button data-filter="home">Home</button>
+    </div>
+    <div id="results" class="grid"></div>
+    <div id="empty" style="display:none;text-align:center;color:#666;margin-top:20px">No products found.</div>
+  </div>
+  <footer>Made with ❤ | BestDeal — Affiliate Listings</footer>
+
+  <script>
+    const products=[];
+    const results=document.getElementById('results');
+    const empty=document.getElementById('empty');
+
+    function render(list){
+      results.innerHTML='';
+      if(!list.length){ empty.style.display='block'; return; }
+      empty.style.display='none';
+      list.forEach(p=>{
+        const card=document.createElement('div'); card.className='card';
+        const thumb=document.createElement('div'); thumb.className='thumb';
+        const img=document.createElement('img'); img.src=p.image; img.alt=p.title; thumb.appendChild(img);
+        const title=document.createElement('div'); title.className='title'; title.textContent=p.title;
+        const priceRow=document.createElement('div'); priceRow.className='price-row';
+        const price=document.createElement('div'); price.className='price'; price.textContent=p.price;
+        priceRow.appendChild(price);
+        if(p.originalPrice){ const old=document.createElement('div'); old.className='old'; old.textContent=p.originalPrice; priceRow.appendChild(old); }
+        const actions=document.createElement('div'); actions.className='actions';
+        const buy=document.createElement('a'); buy.className='btn btn-buy'; buy.textContent='Buy Now'; buy.href=p.affiliateUrl; buy.target='_blank'; buy.rel='nofollow noopener noreferrer';
+        const detail=document.createElement('
